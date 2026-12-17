@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>タイの開き</title>
+<!-- タイの開き（情報デザインⅡ）: みんなでオンにするとタイが開く。ESP32 とは公開の MQTT サーバー経由でやりとりする -->
+<style>
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#1c1919;color:#f4efe6;text-align:center}
+h1{font-size:22px;margin:28px 0 6px;letter-spacing:.1em}
+p{margin:6px 0}
+#msg{font-size:18px;min-height:2.6em;margin:18px 16px}
+#btn{width:210px;height:210px;border-radius:50%;border:6px solid #b22620;background:#2a2424;color:#f4efe6;font-size:34px;font-weight:bold;margin:12px auto;display:block}
+#btn.on{background:#b22620}
+#btn:disabled{opacity:.45}
+#dots{font-size:28px;letter-spacing:6px;min-height:1.3em}
+.sub{font-size:13px;color:#a8a097;margin-top:24px}
+</style>
+</head>
+<body>
+<h1>タイの開き</h1>
+<p>みんなの半分より多くが「オン」にすると、タイが開きます</p>
+<div id="dots"></div>
+<button id="btn" disabled>オン</button>
+<div id="msg">つないでいます…</div>
+<p class="sub">この画面を開いたままにしてください</p>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+var BROKER = 'wss://broker.emqx.io:8084/mqtt';
+var TOPIC_V = 'kaeri-tai/hsi3915u/v';   // ページ → ESP32: "番号,回,0か1"
+var TOPIC_S = 'kaeri-tai/hsi3915u/s';   // ESP32 → ページ: 状態
+
+function rid(n){var c='abcdefghijkmnpqrstuvwxyz23456789',s='';for(var i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+var id;
+try{id=localStorage.getItem('kaeri_tai_id');if(!id){id=rid(10);localStorage.setItem('kaeri_tai_id',id);}}catch(e){id=rid(10);}
+
+var b=document.getElementById('btn'),m=document.getElementById('msg'),d=document.getElementById('dots');
+var me=false,round=0,last=null,lastAt=0;
+
+function show(s){
+  if(s.r!==round){round=s.r;me=false;}
+  b.className=me?'on':'';b.textContent=me?'オン中':'オン';
+  var dots='',on=s.on;for(var i=0;i<s.n;i++)dots+=i<on?'●':'○';d.textContent=dots;
+  b.disabled=s.st!=='closed';
+  if(s.st==='closed'){var r=s.need-s.on;m.textContent='オン '+s.on+'人 / '+s.n+'人中　あと '+(r>0?r:0)+'人で開きます';}
+  else if(s.st==='opening')m.textContent='開いています！';
+  else if(s.st==='open')m.textContent='開きました！ あと '+s.left+' 秒で閉じます';
+  else m.textContent='閉じています…';
+}
+
+var client=mqtt.connect(BROKER,{clientId:'kt_'+id+'_'+rid(4),clean:true,reconnectPeriod:2000,connectTimeout:8000});
+function send(){if(client.connected&&round)client.publish(TOPIC_V,id+','+round+','+(me?1:0));}
+client.on('connect',function(){client.subscribe(TOPIC_S);m.textContent='タイを探しています…';});
+client.on('message',function(t,p){try{last=JSON.parse(p.toString());lastAt=Date.now();show(last);}catch(e){}});
+client.on('offline',function(){m.textContent='つながっていません（電波を確かめてください）';b.disabled=true;});
+
+b.onclick=function(){if(!last||last.st!=='closed')return;me=!me;show(last);send();};
+setInterval(send,2000);
+setInterval(function(){
+  if(client.connected&&lastAt&&Date.now()-lastAt>5000){m.textContent='タイが見つかりません（電源が入っていないかも）';b.disabled=true;d.textContent='';}
+},1000);
+</script>
+</body>
+</html>
