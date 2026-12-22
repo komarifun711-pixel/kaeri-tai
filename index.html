@@ -5,13 +5,13 @@
 <title>帰りタイ</title>
 <style>
 html,body{height:100%;margin:0;overflow:hidden;background:#e9e7e2}
-#tai{all:unset;position:fixed;inset:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;--w:min(90vw,62vh,640px)}
+#tai{all:unset;position:fixed;inset:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 #tai:focus-visible{outline:2px solid #1b1a19;outline-offset:-10px}
 canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}
-.w,#err{position:absolute;left:50%;top:calc(50% - var(--w)*.62);transform:translate(-50%,-50%);color:#1b1a19;transition:opacity .3s}
+.w,#err{position:absolute;left:var(--x,50%);top:var(--y,30%);transform:translate(-50%,-50%);color:#1b1a19;transition:opacity .3s}
 .me #w1{color:#c8281a}
-.w{height:calc(var(--w)*.13);width:var(--w);fill:currentColor}
-#err{white-space:nowrap;font:500 15px "Hiragino Sans","Noto Sans JP",sans-serif;opacity:0}
+.w{width:var(--c,80vw);height:calc(var(--c,80vw)*.35);fill:currentColor}
+#err{white-space:nowrap;font:500 max(18px,calc(var(--c,80vw)*.085)) "Hiragino Sans","Noto Sans JP",sans-serif;opacity:0}
 #w2,.open #w1,.off #w1{opacity:0}
 .open #w2{opacity:1;transition:opacity .2s .15s}
 .off #err{opacity:1}
@@ -74,6 +74,12 @@ if(location.hash==='#demo'){   // 見た目の確認用。どこにもつなが�
   setInterval(send,2000);
   setInterval(function(){if(Date.now()-(at||t0)>6000)link(false)},1000);
 }
+// 配置: Z.w=タイの幅、Z.x/Z.y=腹の線（開く軸）の画面中央からのずれ。文字はタイの上、横長で低い画面だけ左
+var Z={};function lay(){var W=innerWidth,H=innerHeight,c,x,y;if(Z.W===W&&Z.H===H)return;Z.W=W;Z.H=H;
+if(W>H*1.4&&H<520){Z.w=Math.min(W*.54,H*1.15);c=Math.min(W*.37,Z.w*.8);Z.x=(c+W*.03)/2;Z.y=Math.min(Z.w*.1,H*.47-Z.w*.4);x=W/2-(Z.w+W*.03)/2;y=H/2+Z.y-Z.w*.19}
+else{Z.w=Math.min(W*.96,H*.85);c=Z.w*.84;Z.x=0;Z.y=Math.min(Z.w*.3,H*.48-Z.w*.37);x=W/2;y=H/2+Z.y-Z.w*.45-c*.175}
+[['--c',c],['--x',x],['--y',y]].forEach(function(v){T.style.setProperty(v[0],v[1]+'px')})}
+lay();addEventListener('resize',lay);
 var cv=document.getElementById('cv'),G=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
 if(G)(function(){
 var ASP=0.3800,NX=176,NY=66,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -93,12 +99,11 @@ var px=0,py=0,lx=0,ly=0,a=0,q0=0,hop=-1,was=false,last=0;
 function mv(e){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
 addEventListener('pointermove',mv);T.addEventListener('pointerdown',mv);
 addEventListener('deviceorientation',function(e){if(e.gamma!=null){px=Math.max(-1,Math.min(1,e.gamma/30));py=Math.max(-1,Math.min(1,(e.beta-45)/40))}});
-function wid(){return Math.min(innerWidth*.9,innerHeight*.62,640)}
 function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
 function draw(k){G.uniform1f(U.k,k);G.drawElements(G.TRIANGLES,I.length,G.UNSIGNED_SHORT,0)}
 function frame(t){requestAnimationFrame(frame);if(ready<3)return;var dt=Math.min(window.CAP||.05,(t-last)/1000);last=t;
 var D=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*D),h=Math.round(innerHeight*D);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-G.viewport(0,0,w,h);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);
+lay();G.viewport(Math.round(Z.x*D),Math.round(-Z.y*D),w,h);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);
 var op=T.classList.contains('open'),pull=T.classList.contains('pull');
 a=Math.max(0,Math.min(1,a+(op?dt/.36:-dt/.36)));if(still)a=op?1:0;
 if(me&&!was)hop=0;was=me;q0+=((me&&!op&&!still?1:0)-q0)*Math.min(1,dt*7);
@@ -109,7 +114,7 @@ var yaw=(lx*.22+(still?0:Math.sin(t/2600)*.07))*(1-.6*e),pit=.16*z+ly*.07;
 var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
 G.uniformMatrix3fv(U.M,false,[cy,sp*sy,-cp*sy,0,cp,sp,sy,-sp*cy,cp*cy]);
 var ln=[-.45+lx*.55,.72-ly*.35,.62],q=Math.hypot(ln[0],ln[1],ln[2]);G.uniform3f(U.L,ln[0]/q,ln[1]/q,ln[2]/q);
-var S=wid()*D*2;G.uniform2f(U.s,S/w,S/h);G.uniform1f(U.q0,q0);G.uniform1f(U.T,(t/1000)%89.7598);G.uniform1f(U.a,e*Math.PI);
+var S=Z.w*D*2;G.uniform2f(U.s,S/w,S/h);G.uniform1f(U.q0,q0);G.uniform1f(U.T,(t/1000)%89.7598);G.uniform1f(U.a,e*Math.PI);
 var F=q0*(.022+.008*Math.sin(t/330));G.uniform1f(U.sh,z*(1-.5*H-.3*q0));G.uniform3f(U.o,0,0,0);G.depthMask(false);draw(0);G.depthMask(true);
 G.uniform3f(U.o,j*Math.sin(t*.11)*.004,H*.07+F,-H*.10*(hop<.5?1:.6)+j*Math.sin(t*.09)*.006);
 if(a>.02){draw(3);draw(2)}draw(1)}
