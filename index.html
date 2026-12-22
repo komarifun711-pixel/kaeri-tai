@@ -65,7 +65,8 @@ float s=sin(w.y*5.+T*.9+1.7*sin(w.x*.9+T*.3))+sin(w.y*8.3-T*.7+2.1*sin(w.x*1.4-T
 A=mix(vec3(.590,.820,.890),vec3(.170,.520,.720),smoothstep(0.,1.15,d));A+=smoothstep(.75,1.5,s)*.11*smoothstep(.02,.3,d)-smoothstep(.7,1.6,-s)*.055*smoothstep(.02,.3,d);
 vec2 e=vec2((v.x-C.x)*R.x,(v.y-C.w)*R.y*3.4)/U;float l=length(e),o=0.;   // しっぽの下から広がる波紋
 for(int i=0;i<3;i++){float t=fract(T*.16+float(i)/3.),r=.10+.75*t;o+=smoothstep(.030+.02*t,0.,abs(l-r))*(1.-t)*smoothstep(0.,.12,t);}
-A+=o*.20+exp(-l*l*22.)*.10;}
+float sw=length(vec2(e.x+s*.012,e.y*.8));A=mix(A,vec3(.075,.33,.50),.42*exp(-sw*sw*13.))+o*.20;   // 真下の海面に落ちるタイの影
+}
 else A=mix(A,vec3(1.,.99,.96),.45*exp(-(v.y-hz)*22.));
 }
 // 水面の境目が画面を通り抜ける
@@ -85,8 +86,7 @@ if(k<-.5){gl_Position=vec4(vec2((p.x-.5)*1.9,(p.y-.5)*.62-.012)*s,0.,1.);q=0.;re
 if(k<.5){P=vec3((p.x-.5)*1.25,-.004,(p.y-.5)*.62);}
 else{float hz=texture2D(t,clamp(p,.004,.992)*.5).r*0.0907;if(k<1.5)P.z=hz;if(k>3.5)P.z=-hz;
 P.z+=q0*sin(T*7.-p.x*4.2)*(.006+.075*p.x*p.x);
-if(k>4.5){P.y*=k>5.5?-1.:1.;P.z=-.13;P.xy+=vec2(.035,-.03);}
-else{float A0=k<2.5?a:b2,c=cos(A0),n=sin(A0);P=vec3(P.x,P.y*c-P.z*n,P.y*n+P.z*c);}
+{float A0=k<2.5?a:b2,c=cos(A0),n=sin(A0);P=vec3(P.x,P.y*c-P.z*n,P.y*n+P.z*c);}
 P.xy=mat2(cos(o.z),sin(o.z),-sin(o.z),cos(o.z))*P.xy;P.xy+=o.xy;}
 P=M*P;q=P.z;gl_Position=vec4(P.xy*s,-P.z*.4,1.-P.z*.55);}
 </script><script id="fs" type="x">
@@ -95,7 +95,6 @@ void main(){
 if(k<-.5){float d=length(u-.5)*2.,r=rp.x,b=.028+.03*r,x=(d-r)/b,y=(d-r+.17)/b;
 float v=exp(-x*x)+.55*exp(-y*y)*step(.17,r);gl_FragColor=vec4(1.,1.,1.,1.6*v*rp.y*smoothstep(1.,.8,d));return;}
 if(k<.5){vec2 d=(u-.5)*2.;d.y*=1.15;float e=1.-length(vec2(d.x*1.02,d.y));e=clamp(e,0.,1.);float c0=clamp(1.-length(vec2(d.x*1.25,d.y*3.4+.55)),0.,1.);gl_FragColor=vec4(.10,.07,.06,(e*e*(3.-2.*e)*.40+smoothstep(0.,.7,c0)*.42)*sh);return;}
-if(k>4.5){float v=0.;for(int i=0;i<6;i++)for(int j=0;j<6;j++){vec2 z=u+(vec2(float(i),float(j))-2.5+.5*sin(vec2(float(j),float(i))*2.4))*vec2(.0095,.025);v+=texture2D(c,clamp(z,.002,.998)).a*step(0.,z.x)*step(z.x,1.)*step(z.y,1.);}gl_FragColor=vec4(.12,.28,.36,v/36.*.16*sh);return;}
 vec2 h=clamp(u,.004,.992)*.5;vec4 K=texture2D(c,u);float m=texture2D(t,h+vec2(.5,0.)).r,al=K.a;if(al<.08||u.y>.995)discard;
 if(k>1.5&&k<3.5){vec2 w=vec2(u.x,k<2.5?.5-u.y*.5:.5+u.y*.5);vec4 Q=texture2D(g,w);float A0=k<2.5?a:b2,f=k<2.5?-1.:1.;
 vec3 N=vec3(0.,-sin(A0)*f,cos(A0)*f);N.xy=mat2(cos(o.z),sin(o.z),-sin(o.z),cos(o.z))*N.xy;N=normalize(M*N);
@@ -227,7 +226,6 @@ var F=q0*(.022+.008*Math.sin(t/330));G.uniform1f(U.sh,z*(1-.5*H-.3*q0));G.unifor
 rings=rings.filter(function(r){r.t+=dt/(r.own?1.5:2.1);return r.t<1});
 rings.forEach(function(r){if(!r.b&&!still){r.b=1;burst(r.own?26:9,fx,H_/2+Z.y-Z.w*.14,Z.w,u)}var v=window.RNG||r.t,m=1-v;G.uniform2f(U.rp,still?.6:.12+.83*(1-m*m),(r.own?.42:.30)*m*Math.min(1,v*8)*z);draw(-1)});G.depthMask(true);
 G.uniform3f(U.o,j*Math.sin(t*.11)*.004,H*.07+F+(still?0:Math.sin(t/1300)*.010*z),-H*.10*(hop<.5?1:.6)+j*Math.sin(t*.09)*.006-B*Math.PI/2);
-if(B>.4){G.uniform1f(U.sh,(B-.4)/.6);G.depthMask(false);draw(5);draw(6);G.depthMask(true)}
 draw(4);if(a>.02){draw(3);draw(2)}draw(1);
 if(!still){var X=-.485,Y=.085;for(var k=Math.min(dt,.6);k>0;k-=.05)step(Math.min(k,.05),W_,H_,u,B>0?H_*(1-(1.12-1.26*B)):-1e4,fx+(cy*X)*Z.w/(1+cp*sy*X*.55),H_/2+Z.y-(sp*sy*X+cp*Y)*Z.w,B)}
 dots(1,W_,H_,D,t)}
